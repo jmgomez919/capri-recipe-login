@@ -395,3 +395,280 @@ h3 {
 }
 
 .hidden { display: none !important; }
+
+/* ============================================================
+   AUTH BAR (inside header white stripe)
+   ============================================================ */
+.auth-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px 0;
+  font-size: 0.85rem;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-email {
+  font-size: 0.82rem;
+  color: #555;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-auth {
+  background: #78AB11;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 16px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.btn-auth:hover { background: #5e8a0d; }
+
+.btn-auth-outline {
+  background: transparent;
+  color: #78AB11;
+  border: 1.5px solid #78AB11;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.btn-auth-outline:hover { background: #f0f9d6; }
+
+/* ============================================================
+   RECIPE GRID TABS
+   ============================================================ */
+.recipe-tabs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.tab-btn {
+  background: transparent;
+  border: 2px solid #78AB11;
+  border-radius: 20px;
+  padding: 7px 22px;
+  font-family: 'Georgia', serif;
+  font-size: 0.9rem;
+  color: #78AB11;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.tab-btn.active {
+  background: #78AB11;
+  color: #fff;
+}
+
+.tab-btn:hover:not(.active) { background: #f0f9d6; }
+
+/* ============================================================
+   STAR BUTTON — recipe cards
+   ============================================================ */
+.recipe-card {
+  position: relative; /* needed for absolute star button */
+}
+
+.star-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(255,255,255,0.92);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+  color: #bbb;
+  transition: background 0.15s, transform 0.12s, color 0.15s;
+  z-index: 1;
+}
+
+.star-btn:hover {
+  background: #fff;
+  transform: scale(1.15);
+}
+
+.star-btn.starred { color: #EFC71D; }
+
+/* ============================================================
+   STAR BUTTON — recipe detail header
+   ============================================================ */
+.star-btn-header {
+  margin-left: auto;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 8px;
+  padding: 7px 16px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-family: 'Georgia', serif;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+  white-space: nowrap;
+}
+
+.star-btn-header:hover  { background: rgba(255,255,255,0.30); }
+.star-btn-header.starred { color: #EFC71D; border-color: #EFC71D; }
+
+/* ============================================================
+   FAVORITES EMPTY STATE
+   ============================================================ */
+.favorites-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  color: #888;
+}
+
+.favorites-empty .fav-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 16px;
+  color: #EFC71D;
+}
+
+.favorites-empty p {
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.favorites-empty .fav-sub {
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+}
+
+/* ============================================================
+   AUTH MODAL
+   ============================================================ */
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.auth-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 36px 40px 30px;
+  width: 100%;
+  max-width: 380px;
+  position: relative;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.28);
+}
+
+.auth-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #aaa;
+}
+.auth-close:hover { color: #333; }
+
+.auth-card h2 {
+  font-family: 'Calisto MT', Georgia, serif;
+  font-size: 1.45rem;
+  color: #1e2a00;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.auth-tabs {
+  display: flex;
+  border-bottom: 2px solid #eee;
+  margin-bottom: 22px;
+}
+
+.auth-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  padding: 9px;
+  font-family: 'Georgia', serif;
+  font-size: 0.88rem;
+  color: #999;
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s;
+}
+
+.auth-tab.active {
+  color: #78AB11;
+  border-bottom-color: #78AB11;
+  font-weight: bold;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-form input {
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-family: 'Georgia', serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.18s;
+  width: 100%;
+}
+
+.auth-form input:focus { border-color: #78AB11; }
+
+.auth-error {
+  background: #fff0f0;
+  border: 1px solid #ffcccc;
+  border-radius: 6px;
+  padding: 9px 13px;
+  font-size: 0.85rem;
+  color: #c00;
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 12px;
+  font-size: 0.98rem;
+  border-radius: 8px;
+}
+
+.auth-note {
+  text-align: center;
+  font-size: 0.82rem;
+  color: #78AB11;
+  margin-top: 14px;
+  line-height: 1.5;
+}

@@ -21,6 +21,14 @@
    `timerRemaining` is decremented every second. When it hits 0
    the interval clears, the display shows "Done!" and a sound-
    free visual cue plays.
+
+   HOW AUTH & FAVORITES WORK
+   --------------------------------
+   Supabase handles user accounts (email/password). On sign-in,
+   the user's favorited recipe IDs are fetched from the `favorites`
+   table and stored in `userFavorites` (a Set). Star buttons on
+   cards reflect this state. Toggling a star writes to Supabase
+   so favorites persist across sessions and devices.
    ============================================================ */
 
 // ============================================================
@@ -287,6 +295,12 @@ let timerInterval  = null;  // setInterval reference
 let timerRemaining = 0;     // Seconds left on the current step's timer
 let timerRunning   = false; // Whether the timer is actively counting down
 
+// Auth & favorites state
+let currentUser    = null;        // Supabase User object, or null
+const userFavorites = new Set();  // Set of favorited recipe IDs
+let activeTab      = 'all';       // 'all' | 'favorites'
+let authMode       = 'signin';    // 'signin' | 'signup'
+
 // ============================================================
 // PAGE NAVIGATION
 // ============================================================
@@ -305,17 +319,52 @@ function buildHomepage() {
   const grid = document.getElementById('recipe-grid');
   grid.innerHTML = '';
 
-  recipes.forEach(recipe => {
-    const card = document.createElement('div');
+  // Which recipes to show
+  const displayed = activeTab === 'favorites'
+    ? recipes.filter(r => userFavorites.has(r.id))
+    : recipes;
+
+  // Empty state
+  if (displayed.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'favorites-empty';
+    if (!currentUser) {
+      empty.innerHTML = `
+        <span class="fav-icon">&#9733;</span>
+        <p>Sign in to save and view your favorite recipes.</p>
+        <button class="btn-auth" onclick="openAuthModal('signin')">Sign In</button>
+      `;
+    } else {
+      empty.innerHTML = `
+        <span class="fav-icon">&#9734;</span>
+        <p>No favorites yet.</p>
+        <p class="fav-sub">Tap the &#9734; on any recipe card to save it here.</p>
+      `;
+    }
+    grid.appendChild(empty);
+    return;
+  }
+
+  displayed.forEach(recipe => {
+    const isFav = userFavorites.has(recipe.id);
+    const card  = document.createElement('div');
     card.className = 'recipe-card';
     card.innerHTML = `
+      <button class="star-btn ${isFav ? 'starred' : ''}" data-star="${recipe.id}"
+        title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">${isFav ? '&#9733;' : '&#9734;'}</button>
       <div class="card-body">
         <div class="card-title">${recipe.title}</div>
         <div class="card-meta">${recipe.servings}</div>
         <button class="card-btn">Start Cooking &#8594;</button>
       </div>
     `;
-    // Clicking anywhere on the card opens the recipe
+
+    // Star button — stop propagation so it doesn't open the recipe
+    card.querySelector('.star-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      toggleFavorite(recipe.id);
+    });
+
     card.addEventListener('click', () => openRecipe(recipe));
     grid.appendChild(card);
   });
@@ -344,6 +393,7 @@ function openRecipe(recipe) {
 
   clearTimer(); // always reset timer when opening a new recipe
   renderStep();
+  updateRecipeHeaderStar();
   showPage('page-recipe');
 }
 
@@ -531,6 +581,208 @@ function updateTimerDisplay(seconds) {
 document.getElementById('btn-back').addEventListener('click', () => {
   clearTimer();
   showPage('page-home');
+});
+
+// ============================================================
+// AUTH UI HELPERS
+// ============================================================
+
+function updateAuthUI() {
+  const userBar  = document.getElementById('user-bar');
+  const btnLogin = document.getElementById('btn-login');
+  const emailEl  = document.getElementById('user-email');
+
+  if (currentUser) {
+    btnLogin.classList.add('hidden');
+    emailEl.textContent = currentUser.email;
+    userBar.classList.remove('hidden');
+  } else {
+    btnLogin.classList.remove('hidden');
+    userBar.classList.add('hidden');
+  }
+}
+
+function openAuthModal(mode) {
+  setAuthMode(mode || 'signin');
+  document.getElementById('auth-error').classList.add('hidden');
+  document.getElementById('auth-note').classList.add('hidden');
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('auth-email').focus(), 50);
+}
+
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.add('hidden');
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignin = mode === 'signin';
+  document.getElementById('auth-title').textContent      = isSignin ? 'Sign In' : 'Create Account';
+  document.getElementById('auth-submit-btn').textContent = isSignin ? 'Sign In' : 'Create Account';
+  document.getElementById('tab-signin').classList.toggle('active', isSignin);
+  document.getElementById('tab-signup').classList.toggle('active', !isSignin);
+}
+
+// ============================================================
+// FAVORITES
+// ============================================================
+
+async function loadFavorites() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from('favorites')
+    .select('recipe_id');
+  if (!error && data) {
+    userFavorites.clear();
+    data.forEach(row => userFavorites.add(row.recipe_id));
+  }
+}
+
+async function toggleFavorite(recipeId) {
+  if (!currentUser) {
+    openAuthModal('signin');
+    return;
+  }
+
+  const wasFav = userFavorites.has(recipeId);
+
+  if (wasFav) {
+    const { error } = await supabase
+      .from('favorites')
+      .delete()
+      .eq('user_id', currentUser.id)
+      .eq('recipe_id', recipeId);
+    if (error) { console.error('Remove favorite failed:', error.message); return; }
+    userFavorites.delete(recipeId);
+  } else {
+    const { error } = await supabase
+      .from('favorites')
+      .insert({ user_id: currentUser.id, recipe_id: recipeId });
+    if (error) { console.error('Add favorite failed:', error.message); return; }
+    userFavorites.add(recipeId);
+  }
+
+  // If on favorites tab an item was unfavorited, do a full rebuild
+  // so it disappears from the list. Otherwise just refresh stars.
+  if (activeTab === 'favorites') {
+    buildHomepage();
+  } else {
+    refreshStarButtons();
+  }
+
+  updateRecipeHeaderStar();
+}
+
+/** Re-renders all star buttons on cards to match current userFavorites. */
+function refreshStarButtons() {
+  document.querySelectorAll('[data-star]').forEach(btn => {
+    const id  = btn.dataset.star;
+    const fav = userFavorites.has(id);
+    btn.innerHTML = fav ? '&#9733;' : '&#9734;';
+    btn.classList.toggle('starred', fav);
+    btn.title = fav ? 'Remove from favorites' : 'Add to favorites';
+  });
+}
+
+/** Syncs the star button in the recipe detail header. */
+function updateRecipeHeaderStar() {
+  if (!currentRecipe) return;
+  const btn  = document.getElementById('btn-star-recipe');
+  const isFav = userFavorites.has(currentRecipe.id);
+  btn.innerHTML = isFav ? '&#9733; Favorited' : '&#9734; Favorite';
+  btn.classList.toggle('starred', isFav);
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-all').classList.toggle('active', tab === 'all');
+  document.getElementById('tab-favorites').classList.toggle('active', tab === 'favorites');
+  buildHomepage();
+}
+
+// ============================================================
+// AUTH EVENT LISTENERS
+// ============================================================
+
+document.getElementById('tab-signin').addEventListener('click', () => setAuthMode('signin'));
+document.getElementById('tab-signup').addEventListener('click', () => setAuthMode('signup'));
+document.getElementById('auth-modal-close').addEventListener('click', closeAuthModal);
+document.getElementById('btn-login').addEventListener('click', () => openAuthModal('signin'));
+document.getElementById('btn-logout').addEventListener('click', () => supabase.auth.signOut());
+document.getElementById('btn-star-recipe').addEventListener('click', () => {
+  if (currentRecipe) toggleFavorite(currentRecipe.id);
+});
+
+// Close modal when clicking the dark backdrop
+document.getElementById('auth-modal').addEventListener('click', e => {
+  if (e.target.id === 'auth-modal') closeAuthModal();
+});
+
+document.getElementById('auth-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email     = document.getElementById('auth-email').value.trim();
+  const password  = document.getElementById('auth-password').value;
+  const errorEl   = document.getElementById('auth-error');
+  const noteEl    = document.getElementById('auth-note');
+  const submitBtn = document.getElementById('auth-submit-btn');
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Please wait…';
+  errorEl.classList.add('hidden');
+  noteEl.classList.add('hidden');
+
+  try {
+    let result;
+    if (authMode === 'signin') {
+      result = await supabase.auth.signInWithPassword({ email, password });
+    } else {
+      result = await supabase.auth.signUp({ email, password });
+    }
+
+    if (result.error) {
+      errorEl.textContent = result.error.message;
+      errorEl.classList.remove('hidden');
+    } else if (authMode === 'signup' && !result.data.session) {
+      // Email confirmation required — Supabase didn't auto-sign-in
+      noteEl.classList.remove('hidden');
+    } else {
+      closeAuthModal();
+    }
+  } catch (err) {
+    errorEl.textContent = 'Connection error: ' + (err.message || 'Could not reach Supabase.');
+    errorEl.classList.remove('hidden');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = authMode === 'signin' ? 'Sign In' : 'Create Account';
+  }
+});
+
+// ============================================================
+// SUPABASE AUTH STATE LISTENER
+// Fires on page load (with existing session) and on
+// every sign-in / sign-out event.
+// ============================================================
+
+supabase.auth.onAuthStateChange(async (event, session) => {
+  currentUser = session ? session.user : null;
+  updateAuthUI();
+
+  if (currentUser) {
+    await loadFavorites();
+  } else {
+    userFavorites.clear();
+    // If the user was on the favorites tab, reset to All Recipes
+    if (activeTab === 'favorites') switchTab('all');
+  }
+
+  buildHomepage();
+  updateRecipeHeaderStar();
 });
 
 // ============================================================

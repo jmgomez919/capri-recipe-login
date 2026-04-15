@@ -8,11 +8,40 @@
 </head>
 <body>
 
+  <!-- ===== AUTH MODAL ===== -->
+  <div id="auth-modal" class="auth-modal hidden">
+    <div class="auth-card">
+      <button id="auth-modal-close" class="auth-close">&times;</button>
+      <h2 id="auth-title">Sign In</h2>
+      <div class="auth-tabs">
+        <button id="tab-signin" class="auth-tab active">Sign In</button>
+        <button id="tab-signup" class="auth-tab">Create Account</button>
+      </div>
+      <form id="auth-form" class="auth-form">
+        <input type="email"    id="auth-email"    placeholder="Email address" required autocomplete="email" />
+        <input type="password" id="auth-password" placeholder="Password"      required autocomplete="current-password" />
+        <div id="auth-error" class="auth-error hidden"></div>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary auth-submit">Sign In</button>
+      </form>
+      <p id="auth-note" class="auth-note hidden">
+        Account created! Check your email to confirm, then sign in.
+      </p>
+    </div>
+  </div>
+
   <!-- ===== HOMEPAGE ===== -->
   <div id="page-home" class="page active">
     <header class="site-header">
       <div class="flag-stripe red"></div>
       <div class="flag-stripe white">
+        <!-- Auth bar -->
+        <div class="auth-bar">
+          <div id="user-bar" class="user-info hidden">
+            <span id="user-email" class="user-email"></span>
+            <button id="btn-logout" class="btn-auth-outline">Sign Out</button>
+          </div>
+          <button id="btn-login" class="btn-auth">Sign In</button>
+        </div>
         <h1>Capri Italian Recipes</h1>
       </div>
       <div class="flag-stripe green"></div>
@@ -20,6 +49,11 @@
 
     <main class="recipe-grid-section">
       <h2 class="section-title">Choose a Recipe</h2>
+      <!-- Tab bar -->
+      <div class="recipe-tabs">
+        <button id="tab-all"       class="tab-btn active" onclick="switchTab('all')">All Recipes</button>
+        <button id="tab-favorites" class="tab-btn"        onclick="switchTab('favorites')">&#9733; My Favorites</button>
+      </div>
       <div id="recipe-grid" class="recipe-grid">
         <!-- Recipe cards injected by script.js -->
       </div>
@@ -35,6 +69,7 @@
     <header class="recipe-header">
       <button id="btn-back" class="btn btn-back">&#8592; Back to Recipes</button>
       <h1 id="recipe-title" class="recipe-title"></h1>
+      <button id="btn-star-recipe" class="star-btn-header" title="Add to favorites">&#9734; Favorite</button>
     </header>
 
     <div class="recipe-layout">
@@ -48,8 +83,6 @@
       <!-- Main: step-by-step guide -->
       <section class="steps-panel">
         <div id="step-card" class="step-card">
-          <!-- Step content injected by script.js -->
-
           <h3 id="step-title" class="step-subtitle"></h3>
           <p id="step-instruction" class="step-instruction"></p>
 
@@ -86,6 +119,9 @@
     </div>
   </div>
 
+  <!-- Supabase CDN must load before supabase-config.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
